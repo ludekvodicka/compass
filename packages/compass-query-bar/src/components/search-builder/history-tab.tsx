@@ -69,10 +69,10 @@ export function HistoryTab({
             type="button"
             className={itemButtonStyles}
             data-testid="search-builder-history-item"
-            title={toJSString(buildFilter(entry.rows, entry.mode)) || '{}'}
+            title={toJSString(buildFilter(entry.rows, entry.mode), 0) || '{}'}
             onClick={() => onPick(entry)}
           >
-            {toJSString(buildFilter(entry.rows, entry.mode)) || '{}'}
+            {toJSString(buildFilter(entry.rows, entry.mode), 0) || '{}'}
           </button>
         </li>
       ))}

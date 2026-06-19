@@ -109,8 +109,9 @@ export function SearchBuilderButtonPopover({
   const onSearch = useCallback(() => {
     const filter = buildFilter(rows, mode);
     // changeField dispatches synchronously, so the filter is in store state
-    // before onApply() reads it to run Find.
-    dispatch(changeField('filter', toJSString(filter) || '{}'));
+    // before onApply() reads it to run Find. Pass indent 0 so the generated
+    // query lands as a single line, not a multi-line pretty-printed block.
+    dispatch(changeField('filter', toJSString(filter, 0) || '{}'));
     onApply();
     void saveToHistory({ mode, rows, _ns: namespace, _ts: Date.now() });
     setIsOpen(false);
