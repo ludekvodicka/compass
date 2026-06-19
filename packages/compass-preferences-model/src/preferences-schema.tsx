@@ -142,6 +142,13 @@ export type InternalUserPreferences = {
     isFullScreen?: boolean;
   };
   enableGuideCues: boolean;
+  /** Custom fork feature: persisted history of visual-search-builder searches. */
+  structuredSearchHistory: {
+    mode: 'AND' | 'OR';
+    rows: { columnName: string; value: string; exact: boolean }[];
+    _ns: string;
+    _ts: number;
+  }[];
 };
 
 // UserPreferences contains all preferences stored to disk.
@@ -516,6 +523,33 @@ export const storedUserPreferencesProps: Required<{
     description: null,
     validator: z.boolean().default(true),
     type: 'boolean',
+  },
+  /**
+   * Custom fork feature: persisted history of searches made with the visual
+   * search builder, capped per namespace. Not user-configurable (ui:false).
+   */
+  structuredSearchHistory: {
+    ui: false,
+    cli: false,
+    global: false,
+    description: null,
+    validator: z
+      .array(
+        z.object({
+          mode: z.enum(['AND', 'OR']),
+          rows: z.array(
+            z.object({
+              columnName: z.string(),
+              value: z.string(),
+              exact: z.boolean(),
+            })
+          ),
+          _ns: z.string(),
+          _ts: z.number(),
+        })
+      )
+      .default([]),
+    type: 'array',
   },
   /**
    * Enable/disable the AI services. This is currently set
