@@ -7,6 +7,7 @@ import {
   SegmentedControl,
   SegmentedControlOption,
   TextInput,
+  Tooltip,
   css,
   spacing,
 } from '@mongodb-js/compass-components';
@@ -18,7 +19,8 @@ const emptyRow = (): SearchRow => ({ columnName: '', value: '', exact: false });
 
 const headerStyles = css({
   display: 'flex',
-  justifyContent: 'flex-end',
+  justifyContent: 'space-between',
+  alignItems: 'center',
   marginBottom: spacing[200],
 });
 
@@ -30,6 +32,8 @@ const rowStyles = css({
 });
 
 const inputStyles = css({ flex: 1, minWidth: 0 });
+
+const checkboxStyles = css({ display: 'inline-flex', alignItems: 'center' });
 
 const footerStyles = css({
   display: 'flex',
@@ -82,6 +86,14 @@ export function BuilderTab({
   return (
     <div data-testid="search-builder-form">
       <div className={headerStyles}>
+        <Button
+          size="xsmall"
+          leftGlyph={<Icon glyph="Plus" />}
+          onClick={addRow}
+          data-testid="search-builder-add"
+        >
+          Add
+        </Button>
         <SegmentedControl
           size="xsmall"
           value={mode}
@@ -110,13 +122,33 @@ export function BuilderTab({
             sizeVariant="small"
             value={row.value}
             onChange={(e) => updateRow(index, { value: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                if (hasValidRow) onSearch();
+              }
+            }}
           />
-          <Checkbox
-            aria-label="Exact match"
-            title="Exact match"
-            checked={row.exact}
-            onChange={(e) => updateRow(index, { exact: e.target.checked })}
-          />
+          <Tooltip
+            trigger={({
+              children,
+              ...triggerProps
+            }: React.HTMLProps<HTMLSpanElement>) => (
+              <span className={checkboxStyles} {...triggerProps}>
+                <Checkbox
+                  aria-label="Exact match"
+                  checked={row.exact}
+                  onChange={(e) =>
+                    updateRow(index, { exact: e.target.checked })
+                  }
+                />
+                {children}
+              </span>
+            )}
+          >
+            Exact match: value must equal exactly. When off, partial match
+            (contains, case-insensitive).
+          </Tooltip>
           <IconButton
             aria-label="Remove row"
             onClick={() => removeRow(index)}
@@ -126,15 +158,6 @@ export function BuilderTab({
           </IconButton>
         </div>
       ))}
-
-      <Button
-        size="xsmall"
-        leftGlyph={<Icon glyph="Plus" />}
-        onClick={addRow}
-        data-testid="search-builder-add"
-      >
-        Add
-      </Button>
 
       <div className={footerStyles}>
         <Button size="small" variant="default" onClick={onClear}>

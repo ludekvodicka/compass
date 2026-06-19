@@ -51,6 +51,20 @@ describe('BuilderTab [Component]', function () {
     expect(onSearch.callCount).to.equal(1);
   });
 
+  it('applies search when Enter is pressed in the value field', function () {
+    const onSearch = Sinon.spy();
+    render(<Harness initialRows={[validRow]} onSearch={onSearch} />);
+    userEvent.type(screen.getByPlaceholderText('required value'), '{enter}');
+    expect(onSearch.callCount).to.equal(1);
+  });
+
+  it('does not apply search on Enter when no row is valid', function () {
+    const onSearch = Sinon.spy();
+    render(<Harness initialRows={[emptyRow()]} onSearch={onSearch} />);
+    userEvent.type(screen.getByPlaceholderText('required value'), '{enter}');
+    expect(onSearch.callCount).to.equal(0);
+  });
+
   it('adds and removes rows', function () {
     render(<Harness />);
     expect(screen.getAllByTestId('search-builder-row')).to.have.lengthOf(1);
