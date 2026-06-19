@@ -12,8 +12,7 @@ export type SettingsTabId =
   | 'oidc'
   | 'ai'
   | 'proxy'
-  | 'preview'
-  | 'tuning';
+  | 'preview';
 
 export type State = { isModalOpen: boolean; tab: undefined | SettingsTabId } & (
   | {

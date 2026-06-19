@@ -6,8 +6,9 @@ import { createContext, useContext } from 'react';
  * wrapping to the available row width.
  *
  * Default `false` preserves the original truncating behaviour, so any value
- * renderer used outside of a provider is unchanged. The provider is set by
- * `@mongodb-js/compass-crud` from the `longValuesInDataDisplay` preference.
+ * renderer used outside of a provider is unchanged. `@mongodb-js/compass-crud`
+ * sets the provider to `true` around the document List view, so long values are
+ * always shown in full there.
  *
  * This mirrors `LegacyUUIDDisplayContext` so that the preference-agnostic
  * `compass-components` package never has to depend on `compass-preferences-model`

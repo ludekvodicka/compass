@@ -8,7 +8,6 @@ import {
   type VirtualListItemRenderer,
   type VirtualListRef,
 } from '@mongodb-js/compass-components';
-import { usePreference } from 'compass-preferences-model/provider';
 
 import { type BSONObject } from '../stores/crud-store';
 import type { DocumentProps } from './document';
@@ -125,12 +124,8 @@ const VirtualizedDocumentListView: React.FC<
     ]
   );
 
-  const longValuesInDataDisplay = usePreference('longValuesInDataDisplay');
-
   return (
-    <DocumentList.ExpandedValueDisplayContext.Provider
-      value={longValuesInDataDisplay}
-    >
+    <DocumentList.ExpandedValueDisplayContext.Provider value={true}>
       <VirtualList
         items={docs}
         renderItem={renderItem}
