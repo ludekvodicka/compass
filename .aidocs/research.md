@@ -60,3 +60,38 @@ Goal: add a new **Tuning** settings tab holding on/off toggles for custom fork t
 ### Build/runtime notes
 
 - Compass builds & runs from the fork (Node 24.15.0 / npm 11.17.0; `npm run bootstrap` green; dev server on :4242). `scripts/start.mts` has a Windows `spawn('npm')` ENOENT bug — bypassed by running `npm run start --workspace=mongodb-compass` with `npm_config_script_shell=bash`. (Separate fork-fix candidate.)
+
+---
+
+## 2026-06-19 — Visual search builder in the query bar
+
+Goal: add a magnifying-glass button next to the query-bar history (clock) icon that opens a popup with a structured search builder (rows of column/value/exact-match, AND/OR toggle, Add, Search, Clear) which builds a MongoDB filter, injects it into the query bar and runs Find; plus a second tab with persisted, per-collection history of executed searches.
+
+### Query bar integration (`packages/compass-query-bar`)
+
+- Toolbar button site: `src/components/query-bar.tsx:291` renders `<QueryHistoryButtonPopover />` inside the first toolbar row. Add our button next to it.
+- Mirror `src/components/query-history-button-popover.tsx` — uses `InteractivePopover` from `@mongodb-js/compass-components` (trigger render-prop + `open`/`setOpen`).
+- Apply a query (set filter + run Find), both in `src/stores/query-bar-reducer.ts`:
+  - `changeField('filter', stringValue)` — sets + validates the filter text.
+  - `applyQuery(source: string)` — validates all fields, maps to query, runs Find, auto-saves to Compass recents.
+  - Recommended flow: `dispatch(changeField('filter', toJSString(filterObj)))` → `dispatch(applyQuery('search-builder'))`.
+- Stringify a filter object → editor text: `toJSString` from `mongodb-query-parser` (or `src/utils/format-query.ts` `formatQuery`).
+- Filter is held as `FormField<Document>` = `{ value: object, string: string, valid: boolean }` (`src/constants/query-properties.ts`).
+- Dispatch hook: `useDispatch` from `src/stores/context`.
+- 2-tab pattern to mirror: `src/components/query-history/index.tsx` (`useState<'recent'|'favorite'>`), `query-history/toolbar/toolbar.tsx` (`SegmentedControl`).
+- Active namespace: redux `queryBar.namespace` (`query-bar-reducer.ts:47`); popover title shows db.collection. Use for per-collection history scoping.
+
+### History persistence — options
+
+- Compass recents/favorites use `@mongodb-js/my-queries-storage` (FileUserData → per-query JSON files, `_ns`-scoped, capped 30) via `FavoriteQueryStorageProvider`/`RecentQueryStorageProvider` wired in `compass/src/app/components/entrypoint.tsx`. Powerful but heavy to clone for a fork tweak (new package + provider + entrypoint wiring).
+- **Chosen: internal preference.** `compass-preferences-model` has `InternalUserPreferences` (`preferences-schema.tsx:119`) with `ui:false` entries (e.g. lines 334+) for persisted internal state. query-bar already depends on `compass-preferences-model ^3.0.0`. Store the history as a capped, `_ns`-tagged array in one internal preference: cross-session, typed/zod-validated, no new package/provider/IPC. Read via `usePreference`; write via the preferences `savePreferences` API (confirm exact write hook in pp:work).
+- Form state (current rows + AND/OR mode) lives in the always-mounted button-popover component (survives popover open/close; resets when the query bar re-mounts on collection change) → "re-open shows last query" for free; "Clear" resets it. No redux changes needed.
+
+### Query generation semantics (decisions)
+
+- Each row → a condition. exact ON → equality `{ field: coerce(value) }` (coerce tries number/boolean else string, so exact works on numeric fields). exact OFF (default) → case-insensitive substring `{ field: { $regex: escapeRegExp(value), $options: 'i' } }`.
+- Mode AND (default) → `{ $and: [...] }`; OR → `{ $or: [...] }`; single row → bare condition. Empty rows (no field or no value) skipped.
+
+### Note
+
+- Working tree at planning time: the prior Tuning toggle was reverted/altered (Tuning tab removed; `virtualized-document-list-view.tsx` hardcodes `ExpandedValueDisplayContext value={true}`). The preferences _system_ is intact and still the persistence mechanism for this feature.
