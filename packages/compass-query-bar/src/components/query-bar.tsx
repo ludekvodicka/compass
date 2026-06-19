@@ -28,6 +28,7 @@ import {
 } from '../constants/query-option-definition';
 import QueryOptionComponent from './query-option';
 import QueryHistoryButtonPopover from './query-history-button-popover';
+import { SearchBuilderButtonPopover } from './search-builder';
 import { QueryBarRow } from './query-bar-row';
 import {
   applyQuery,
@@ -289,6 +290,7 @@ export const QueryBar: React.FunctionComponent<QueryBarProps> = ({
       )}
       <div className={queryBarFirstRowStyles}>
         {enableSavedAggregationsQueries && <QueryHistoryButtonPopover />}
+        <SearchBuilderButtonPopover onApply={onApply} />
         <div className={filterContainerStyles}>
           <QueryOptionComponent
             name="filter"
